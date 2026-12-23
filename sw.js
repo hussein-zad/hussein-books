@@ -1,5 +1,5 @@
 /* كتب حسين أيمن محمد — service worker */
-const V = 'hb-v3';
+const V = 'hb-v4';
 const SHELL = [
   "index.html",
   "style.css",
@@ -102,17 +102,41 @@ const PAGES = [
 const SHELL_CACHE = V + '-shell';
 const PAGE_CACHE = V + '-pages';
 
+const REPORT_KEY = '__hb_report';
+
+async function cacheList(cache, list, failed) {
+  for (let i = 0; i < list.length; i++) {
+    const url = new URL(list[i], self.registration.scope).href;
+    try {
+      if (await cache.match(url)) continue;
+      const r = await fetch(url, { cache: 'reload' });
+      if (r && r.ok) await cache.put(url, r);
+      else failed.push(list[i]);
+    } catch (err) { failed.push(list[i]); }
+  }
+}
+
+async function writeReport(failed) {
+  const report = { failed: failed, pages: PAGES.length, at: Date.now() };
+  try {
+    const c = await caches.open(SHELL_CACHE);
+    await c.put(new URL(REPORT_KEY, self.registration.scope).href,
+      new Response(JSON.stringify(report), { headers: { 'Content-Type': 'application/json' } }));
+  } catch (err) { /* ignore */ }
+  if (failed.length) console.warn('[كتب] لم تُحفظ للاستخدام بدون إنترنت: ' + failed.length + ' ملف', failed);
+  const cls = await self.clients.matchAll({ includeUncontrolled: true });
+  cls.forEach(function (cl) { cl.postMessage({ type: 'hb-cache-report', report: report }); });
+  return report;
+}
+
 self.addEventListener('install', function (e) {
   e.waitUntil((async function () {
-    const c = await caches.open(SHELL_CACHE);
-    // One-by-one: a single missing file must never break the whole install.
-    for (let i = 0; i < SHELL.length; i++) {
-      const url = new URL(SHELL[i], self.registration.scope).href;
-      try {
-        const r = await fetch(url, { cache: 'reload' });
-        if (r && r.ok) await c.put(url, r);
-      } catch (err) { /* skip this file */ }
-    }
+    const failed = [];
+    const shell = await caches.open(SHELL_CACHE);
+    await cacheList(shell, SHELL, failed);
+    const pages = await caches.open(PAGE_CACHE);
+    await cacheList(pages, PAGES, failed);
+    await writeReport(failed);
     self.skipWaiting();
   })());
 });
@@ -128,14 +152,9 @@ self.addEventListener('activate', function (e) {
 
 async function precachePages() {
   const c = await caches.open(PAGE_CACHE);
-  for (let i = 0; i < PAGES.length; i++) {
-    const url = new URL(PAGES[i], self.registration.scope).href;
-    if (await c.match(url)) continue;
-    try {
-      const r = await fetch(url, { cache: 'reload' });
-      if (r && r.ok) await c.put(url, r);
-    } catch (err) { /* offline while precaching — will retry on next visit */ }
-  }
+  const failed = [];
+  await cacheList(c, PAGES, failed);
+  if (failed.length) await writeReport(failed);
 }
 
 self.addEventListener('fetch', function (e) {

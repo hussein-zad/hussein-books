@@ -233,6 +233,26 @@
     return false;
   };
 
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      var d = ev.data || {};
+      if (d.type !== 'hb-cache-report') return;
+      var f = (d.report && d.report.failed) || [];
+      if (!f.length) return;
+      var el = document.getElementById('hb-cache-warn');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'hb-cache-warn';
+        el.setAttribute('style', 'position:fixed;bottom:12px;left:12px;right:12px;z-index:9999;' +
+          'background:#7a2e2e;color:#fff;font:14px/1.6 Tajawal,sans-serif;padding:10px 14px;' +
+          'border-radius:10px;text-align:center;direction:rtl;');
+        document.body.appendChild(el);
+      }
+      el.textContent = 'بعض صفحات الكتب لم تُحفظ للاستخدام بدون إنترنت (' + f.length + ' ملف). افتح التطبيق والنت شغال مرة تانية.';
+    });
+  }
+
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').catch(function () {});
