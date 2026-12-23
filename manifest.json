@@ -1,0 +1,18 @@
+{
+  "name": "كتب حسين أيمن محمد",
+  "short_name": "كتب حسين أيمن",
+  "description": "كتب أ. حسين أيمن محمد — أخصائي نفسي إكلينيكي ومدير مركز الكلمة للدعم النفسي والصحة النفسية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F1E7",
+  "theme_color": "#F6F1E7",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
